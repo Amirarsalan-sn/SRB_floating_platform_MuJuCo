@@ -1,0 +1,5 @@
+*.mp4
+robot/meshes/
+robot/runs/
+.idea/
+.venv/

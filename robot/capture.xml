@@ -1,0 +1,68 @@
+<mujoco model="capture2d">
+  <compiler meshdir="meshes" angle="degree"/>
+  <option timestep="0.002" gravity="0 0 0" integrator="implicitfast"/>
+  <default>
+    <geom friction="0.5 0.01 0.01" solref="0.01 1" solimp="0.9 0.95 0.001"/>
+  </default>
+  <visual><global offwidth="1280" offheight="720"/></visual>
+  <asset>
+    <mesh name="base" file="base_link_base_link.obj"/>
+    <mesh name="wheel" file="reaction_wheel_reaction_wheel.obj"/>
+        <mesh name="left_link0" file="left_link0_link0.obj"/>
+    <mesh name="left_link1" file="left_link1_link1.obj"/>
+    <mesh name="left_link2" file="left_link2_link2.obj"/>
+    <mesh name="right_link0" file="right_link0_link0.obj"/>
+    <mesh name="right_link1" file="right_link1_link1.obj"/>
+    <mesh name="right_link2" file="right_link2_link2.obj"/>
+  </asset>
+  <worldbody>
+    <light pos="0 0 3" dir="0 0 -1"/>
+    <body name="platform">
+      <joint name="px" type="slide" axis="1 0 0"/>
+      <joint name="py" type="slide" axis="0 1 0"/>
+      <joint name="pyaw" type="hinge" axis="0 0 1"/>
+      <inertial pos="0 0 0.3" mass="25" diaginertia="1.2 1.2 0.67"/>
+      <geom type="mesh" mesh="base" contype="0" conaffinity="0" rgba="0.7 0.7 0.75 1"/>
+      <geom type="box" pos="0 0 0.3275" size="0.2 0.2 0.3275" contype="1" conaffinity="1" rgba="1 0 0 0"/>
+      <body name="wheel" pos="0 0 0.3375">
+        <joint name="rw" type="hinge" axis="0 0 1"/>
+        <inertial pos="0 0 0" mass="2" diaginertia="0.005 0.005 0.01"/>
+        <geom type="mesh" mesh="wheel" contype="0" conaffinity="0" rgba="0.9 0.5 0.1 1"/>
+      </body>
+      
+      <geom type="mesh" mesh="left_link0" pos="0.187383 0.180312 0.397500" quat="0.923880 0.000000 0.000000 0.382683" contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+      <body name="left_l1" pos="0.187383 0.180312 0.441400" quat="0.923880 0.000000 0.000000 0.382683">
+        <joint name="left_sh" type="hinge" axis="0 0 1" range="-89.4 89.4"/>
+        <geom type="mesh" mesh="left_link1" mass="0.75" contype="2" conaffinity="0" rgba="0.2 0.2 0.25 1"/>
+        <body name="left_l2" pos="0.32 0 0.04685">
+          <joint name="left_el" type="hinge" axis="0 0 1" range="-149.25 -20.55"/>
+          <geom type="mesh" mesh="left_link2" mass="0.25" contype="2" conaffinity="0" rgba="0.3 0.3 0.35 1"/>
+          <site name="left_tip" pos="0.36 0 0" size="0.01"/>
+        </body>
+      </body>
+      <geom type="mesh" mesh="right_link0" pos="0.187383 -0.187383 0.397500" quat="0.923880 0.000000 0.000000 -0.382683" contype="0" conaffinity="0" rgba="0.1 0.1 0.1 1"/>
+      <body name="right_l1" pos="0.187383 -0.187383 0.441400" quat="0.923880 0.000000 0.000000 -0.382683">
+        <joint name="right_sh" type="hinge" axis="0 0 1" range="-89.4 89.4"/>
+        <geom type="mesh" mesh="right_link1" mass="0.75" contype="2" conaffinity="0" rgba="0.2 0.2 0.25 1"/>
+        <body name="right_l2" pos="0.32 0 0.04685">
+          <joint name="right_el" type="hinge" axis="0 0 1" range="20.55 149.25"/>
+          <geom type="mesh" mesh="right_link2" mass="0.25" contype="2" conaffinity="0" rgba="0.3 0.3 0.35 1"/>
+          <site name="right_tip" pos="0.36 0 0" size="0.01"/>
+        </body>
+      </body>
+    </body>
+    <body name="target" pos="0 0 0.45">
+      <joint name="tx" type="slide" axis="1 0 0"/>
+      <joint name="ty" type="slide" axis="0 1 0"/>
+      <joint name="tyaw" type="hinge" axis="0 0 1"/>
+      <geom name="tgeom" type="box" size="0.15 0.15 0.1" mass="5" contype="1" conaffinity="2" rgba="0.2 0.7 0.3 1"/>
+    </body>
+  </worldbody>
+  <actuator>
+        <position joint="left_sh" kp="400" kv="80" forcerange="-15 15" ctrlrange="-1.56032 1.56032"/>
+    <position joint="left_el" kp="400" kv="80" forcerange="-15 15" ctrlrange="-2.60490 -0.35867"/>
+    <position joint="right_sh" kp="400" kv="80" forcerange="-15 15" ctrlrange="-1.56032 1.56032"/>
+    <position joint="right_el" kp="400" kv="80" forcerange="-15 15" ctrlrange="0.35867 2.60490"/>
+    <motor joint="rw" ctrlrange="-0.05 0.05"/>
+  </actuator>
+</mujoco>
