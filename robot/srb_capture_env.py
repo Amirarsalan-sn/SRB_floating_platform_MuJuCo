@@ -162,19 +162,19 @@ class CaptureEnv(gym.Env):
         d = np.array([np.linalg.norm(t - tp) for t in tips])
         x = (self.prev_tip - d) / dt
         x = np.clip(x, -1.0, 1.0)
-        vstar = np.clip(0.3 * d, 0.03, 0.5)
+        vstar = np.clip(0.3 * d, 0.2, 0.5)
         r_tip = np.mean(x - x ** 2 / (2 * vstar))
 
-        g = np.clip(1.0 - (d.mean() - 0.3) /0.6 , 0.0, 1.0)
+        g = np.clip(1.0 - (d.mean() - 0.5) /0.7 , 0.0, 1.0)
         tt = np.linalg.norm(tips[0] - tips[1])
         td_pen = 0.05 * max(0.0, 1.0 - tt / 0.3)
 
-        rew = dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w) - td_pen - 0.005
+        rew = 2 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w - 0.01) - td_pen
         if self.contact:
             rew += 2
             if self.cl and self.cr:
                 rew += 4
-            rew += np.clip(self.F_LIM/(step_peak+1e-3), 1, 5)
+            rew += np.clip(self.F_LIM/(step_peak+1e-3), 1, 10)
         if success: rew += 20
         if too_hard: rew -= 7
         self.prev_tip = d

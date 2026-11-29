@@ -3,3 +3,5 @@ robot/meshes/
 robot/runs/
 .idea/
 .venv/
+__pycache__/
+robot/__pycache__/
