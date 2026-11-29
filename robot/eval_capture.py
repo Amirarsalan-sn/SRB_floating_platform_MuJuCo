@@ -86,7 +86,8 @@ def record_video(model, vn, path, difficulty=1.0, seeds=range(50000, 50006), wid
         img = Image.fromarray(renderer.render()); dr = ImageDraw.Draw(img)
         lines = [f"seed {state['seed']}  t = {n * env.SUB * env.m.opt.timestep:5.1f} s  return = {ret:7.1f}",
                  f"contact L/R: {int(env.cl)}/{int(env.cr)}   rel v = {info.get('final_rel_v', float('nan')):.3f} m/s"
-                 f"   peak force = {env.peak:.1f} N", state["label"]]
+                 f"   peak force = {env.peak:.1f} N", state["label"],
+                 f"   mean relative approach = {info.get('rel_appraoch_clip_mean', float('nan')):.3f} m/s     bearing = {info.get('bearing', float('nan')):.3f} rad"]
         for i, txt in enumerate(lines):
             dr.text((20, 20 + 24 * i), txt, fill=(255, 255, 255))
         writer.append_data(np.asarray(img))

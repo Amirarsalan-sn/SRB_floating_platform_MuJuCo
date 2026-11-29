@@ -158,6 +158,11 @@ class CaptureEnv(gym.Env):
         too_hard, lost = step_peak > self.F_LIM, dist > 10.0
         dt = self.SUB * self.m.opt.timestep
 
+        r = tp - p  # platform -> cube, world frame
+        theta = np.arctan2(r[1], r[0]) - yaw  # bearing of the cube relative to the platform's front
+        bearing = (theta + np.pi) % (2 * np.pi) - np.pi  # wrapped to [-pi, pi], for logging
+        face_pen = 0.05 * (1.0 - np.cos(theta))  # 0 when facing, 2 when facing away
+
         tips = self._tip_pos()
         d = np.array([np.linalg.norm(t - tp) for t in tips])
         x = (self.prev_tip - d) / dt
@@ -167,14 +172,15 @@ class CaptureEnv(gym.Env):
 
         g = np.clip(1.0 - (d.mean() - 0.5) /0.7 , 0.0, 1.0)
         tt = np.linalg.norm(tips[0] - tips[1])
-        td_pen = 0.05 * max(0.0, 1.0 - tt / 0.3)
+        td_pen = 0.05 * max(0.0, 1.0 - tt / 0.15)
 
-        rew = 2 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w - 0.01) - td_pen
+
+        rew = 3 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w - 0.01) - 2 * face_pen - td_pen
         if self.contact:
             rew += 2
             if self.cl and self.cr:
                 rew += 4
-            rew += np.clip(self.F_LIM/(step_peak+1e-3), 1, 10)
+            rew += np.clip(self.F_LIM/(step_peak+1e-3), 0.05, 10)
         if success: rew += 20
         if too_hard: rew -= 7
         self.prev_tip = d
@@ -183,5 +189,5 @@ class CaptureEnv(gym.Env):
         info = dict(success=success, time=self.t * dt, peak_force=self.peak,
                     contact_speed=self.first_contact_speed,
                     push=np.linalg.norm(p - self.p0), rot=abs(yaw - self.yaw0),
-                    final_rel_v=rel_v, final_rel_w=rel_w)
+                    final_rel_v=rel_v, final_rel_w=rel_w, rel_appraoch_clip_mean=float(np.mean(x)), bearing=bearing)
         return self._obs(), float(rew), term, trunc, info
