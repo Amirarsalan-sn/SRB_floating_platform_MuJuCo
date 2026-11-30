@@ -16,7 +16,7 @@ def make_camera(lookat, distance, azimuth, elevation):
 
 
 def simulate_and_render(
-    output_path: str = "srb_capture_dual_view3_new.mp4",
+    output_path: str = "srb_capture_dual_view3_smooth.mp4",
     seed: int = 42,
     width: int = 640,
     height: int = 480,
@@ -64,13 +64,13 @@ def simulate_and_render(
 
     while not done:
         action = env.action_space.sample()
-        action[0] = 1
+        """action[0] = 1
         action[1] = 0
         action[2] = 0
         action[3] = 0
         action[4] = 0
         action[5] = 0
-        action[6] = 0
+        action[6] = 0"""
         obs, reward, terminated, truncated, info = env.step(action)
         total_reward += reward
         done = terminated or truncated

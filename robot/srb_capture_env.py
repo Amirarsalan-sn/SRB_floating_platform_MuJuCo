@@ -122,11 +122,16 @@ class CaptureEnv(gym.Env):
         tgt = self.d.qpos[self.t_q]
         self.prev_tip = np.array([np.linalg.norm(t - tgt) for t in self._tip_pos()])
 
+        #self.arm_cmd = self.q_init.copy()
+
         return self._obs(), {}
 
     def step(self, a):
         a = np.clip(a, -1, 1)
         self.d.ctrl[:4] = self.qlo + (a[3:] + 1) / 2 * (self.qhi - self.qlo)
+        """tgt = self.qlo + (a[3:] + 1) / 2 * (self.qhi - self.qlo)
+        self.arm_cmd = 0.75 * self.arm_cmd + 0.25 * tgt
+        self.d.ctrl[:4] = self.arm_cmd"""
         thrust = np.clip(ALLOC @ np.array([a[0], a[1], 0, 0, 0, a[2]]), 0, 1)
         self.d.ctrl[4] = 0.05 * np.clip(RW_GAIN * a[2], -1, 1)
         f_body = THR_FORCE_DIR * (thrust * self.F_THR)[:, None]
@@ -181,7 +186,9 @@ class CaptureEnv(gym.Env):
             if self.cl and self.cr:
                 rew += 4
             rew += np.clip(self.F_LIM/(step_peak+1e-3), 0.05, 10)
-        if success: rew += 20
+        if success:
+            rem = self.MAX_STEPS - self.t
+            rew += 20 + 0.9 * 16.0 * min(rem, 200)
         if too_hard: rew -= 7
         self.prev_tip = d
         term = success or too_hard or lost

@@ -158,23 +158,34 @@ def main():
     ap.add_argument("--final-episodes", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--name", default=None)
+    ap.add_argument("--init-run", default=None)
+    ap.add_argument("--init-tag", default="best")
+    ap.add_argument("--ent-coef", type=float, default=0.003)
     args = ap.parse_args()
 
     run_dir = os.path.join("runs", args.name or time.strftime("ppo_%Y%m%d_%H%M%S"))
     os.makedirs(os.path.join(run_dir, "checkpoints"), exist_ok=True)
     json.dump(vars(args), open(os.path.join(run_dir, "args.json"), "w"), indent=2)
 
-    venv = SubprocVecEnv([make_env(i, args.seed * 1000) for i in range(args.envs)], start_method="spawn")
-    venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.995)
+    raw = SubprocVecEnv([make_env(i, args.seed * 1000) for i in range(args.envs)], start_method="spawn")
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = PPO(
-        "MlpPolicy", venv, device=device, seed=args.seed, verbose=1,
-        learning_rate=lambda p: args.lr * max(p, 0.05),
-        n_steps=args.n_steps, batch_size=args.batch, n_epochs=10,
-        gamma=0.995, gae_lambda=0.95, clip_range=0.2, ent_coef=0.003,
-        vf_coef=0.5, max_grad_norm=0.5, target_kl=0.05,
-        policy_kwargs=dict(net_arch=dict(pi=[512, 512, 256], vf=[512, 512, 256]),
-                           activation_fn=nn.Tanh, log_std_init=-0.5))
+    if args.init_run:
+        venv = VecNormalize.load(os.path.join(args.init_run, f"{args.init_tag}_vecnorm.pkl"), raw)
+        venv.training, venv.norm_reward = True, True
+        sched = lambda p: args.lr * max(p, 0.05)
+        model = PPO.load(os.path.join(args.init_run, f"{args.init_tag}_model.zip"), env=venv, device=device,
+                         custom_objects=dict(learning_rate=sched, lr_schedule=sched, ent_coef=args.ent_coef))
+    else:
+        venv = VecNormalize(raw, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.995)
+        venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.995)
+        model = PPO(
+            "MlpPolicy", venv, device=device, seed=args.seed, verbose=1,
+            learning_rate=lambda p: args.lr * max(p, 0.05),
+            n_steps=args.n_steps, batch_size=args.batch, n_epochs=10,
+            gamma=0.995, gae_lambda=0.95, clip_range=0.2, ent_coef=0.003,
+            vf_coef=0.5, max_grad_norm=0.5, target_kl=0.05,
+            policy_kwargs=dict(net_arch=dict(pi=[512, 512, 256], vf=[512, 512, 256]),
+                               activation_fn=nn.Tanh, log_std_init=-0.5))
     fmts = ["stdout", "csv"]
     try:
         import tensorboard  # noqa
