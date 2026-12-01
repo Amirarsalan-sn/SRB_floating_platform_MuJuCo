@@ -16,7 +16,7 @@ def make_camera(lookat, distance, azimuth, elevation):
 
 
 def simulate_and_render(
-    output_path: str = "srb_capture_dual_view3_smooth.mp4",
+    output_path: str = "srb_capture_dual_view3_smooth_20.mp4",
     seed: int = 42,
     width: int = 640,
     height: int = 480,

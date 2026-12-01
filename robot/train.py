@@ -177,7 +177,7 @@ def main():
                          custom_objects=dict(learning_rate=sched, lr_schedule=sched, ent_coef=args.ent_coef))
     else:
         venv = VecNormalize(raw, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.995)
-        venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.995)
+        #venv = VecNormalize(venv, norm_obs=True, norm_reward=True, clip_obs=10.0, gamma=0.995)
         model = PPO(
             "MlpPolicy", venv, device=device, seed=args.seed, verbose=1,
             learning_rate=lambda p: args.lr * max(p, 0.05),

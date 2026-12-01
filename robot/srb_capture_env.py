@@ -122,16 +122,16 @@ class CaptureEnv(gym.Env):
         tgt = self.d.qpos[self.t_q]
         self.prev_tip = np.array([np.linalg.norm(t - tgt) for t in self._tip_pos()])
 
-        #self.arm_cmd = self.q_init.copy()
+        self.arm_cmd = self.q_init.copy()
 
         return self._obs(), {}
 
     def step(self, a):
         a = np.clip(a, -1, 1)
-        self.d.ctrl[:4] = self.qlo + (a[3:] + 1) / 2 * (self.qhi - self.qlo)
-        """tgt = self.qlo + (a[3:] + 1) / 2 * (self.qhi - self.qlo)
-        self.arm_cmd = 0.75 * self.arm_cmd + 0.25 * tgt
-        self.d.ctrl[:4] = self.arm_cmd"""
+        #self.d.ctrl[:4] = self.qlo + (a[3:] + 1) / 2 * (self.qhi - self.qlo)
+        tgt = self.qlo + (a[3:] + 1) / 2 * (self.qhi - self.qlo)
+        self.arm_cmd = 0.8 * self.arm_cmd + 0.20 * tgt
+        self.d.ctrl[:4] = self.arm_cmd
         thrust = np.clip(ALLOC @ np.array([a[0], a[1], 0, 0, 0, a[2]]), 0, 1)
         self.d.ctrl[4] = 0.05 * np.clip(RW_GAIN * a[2], -1, 1)
         f_body = THR_FORCE_DIR * (thrust * self.F_THR)[:, None]
@@ -172,20 +172,23 @@ class CaptureEnv(gym.Env):
         d = np.array([np.linalg.norm(t - tp) for t in tips])
         x = (self.prev_tip - d) / dt
         x = np.clip(x, -1.0, 1.0)
-        vstar = np.clip(0.3 * d, 0.2, 0.5)
-        r_tip = np.mean(x - x ** 2 / (2 * vstar))
+        vstar = np.clip(0.3 * d, 0.05, 0.5)
+        #r_tip = np.mean(x - x ** 2 / (2 * vstar))
+        r_tip = np.clip(np.mean(10*(-(x - vstar)**2 + 0.1)), -2, 2)
 
         g = np.clip(1.0 - (d.mean() - 0.5) /0.7 , 0.0, 1.0)
         tt = np.linalg.norm(tips[0] - tips[1])
         td_pen = 0.05 * max(0.0, 1.0 - tt / 0.15)
 
-
-        rew = 3 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w - 0.01) - 2 * face_pen - td_pen
+        rew = 0
+        motion_rew = 4 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w) - 3 * face_pen -2*td_pen
         if self.contact:
             rew += 2
             if self.cl and self.cr:
                 rew += 4
             rew += np.clip(self.F_LIM/(step_peak+1e-3), 0.05, 10)
+        else:
+            rew += motion_rew
         if success:
             rem = self.MAX_STEPS - self.t
             rew += 20 + 0.9 * 16.0 * min(rem, 200)
@@ -196,5 +199,6 @@ class CaptureEnv(gym.Env):
         info = dict(success=success, time=self.t * dt, peak_force=self.peak,
                     contact_speed=self.first_contact_speed,
                     push=np.linalg.norm(p - self.p0), rot=abs(yaw - self.yaw0),
-                    final_rel_v=rel_v, final_rel_w=rel_w, rel_appraoch_clip_mean=float(np.mean(x)), bearing=bearing)
+                    final_rel_v=rel_v, final_rel_w=rel_w, rel_appraoch_clip_mean=float(np.mean(x)), bearing=bearing,
+                    d=float(np.mean(d)), d3=float(np.mean(0.3*d)))
         return self._obs(), float(rew), term, trunc, info
