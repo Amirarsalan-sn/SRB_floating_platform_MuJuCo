@@ -23,7 +23,7 @@ ARM_JOINTS = ["left_sh", "left_el", "right_sh", "right_el"]
 class CaptureEnv(gym.Env):
     F_THR = 5.0
     SUB, MAX_STEPS = 25, 1000
-    V_TOL, W_TOL, HOLD_STEPS, F_LIM = 0.02, 0.05, 20, 150.0
+    V_TOL, W_TOL, HOLD_STEPS, F_LIM = 0.02, 0.05, 20, 400
 
     def __init__(self, difficulty=1.0, seed=None, xml_path=None):
         xml_path = xml_path or os.path.join(HERE, "capture.xml")
@@ -53,6 +53,10 @@ class CaptureEnv(gym.Env):
 
         self.tip_ids = [self.m.site("left_tip").id, self.m.site("right_tip").id]
 
+        self.left_l2 = self.m.body("left_l2").id
+        self.right_l2 = self.m.body("right_l2").id
+        self.TIP_R = 0.18  # only the last 12 cm of the forearm counts as "tip"
+
         self.cl = self.cr = False
 
     def _rot(self, a):
@@ -77,15 +81,19 @@ class CaptureEnv(gym.Env):
 
     def _contact_force(self):
         f, L, R, buf = 0.0, False, False, np.zeros(6)
+        tipL = self.d.site_xpos[self.tip_ids[0]][:2]
+        tipR = self.d.site_xpos[self.tip_ids[1]][:2]
         for i in range(self.d.ncon):
             c = self.d.contact[i]
             if self.tgeom in (c.geom1, c.geom2):
                 other = c.geom2 if c.geom1 == self.tgeom else c.geom1
                 b = self.m.geom_bodyid[other]
                 mujoco.mj_contactForce(self.m, self.d, i, buf)
-                f += abs(buf[0]);
-                L |= b in self.left_b;
-                R |= b in self.right_b
+                f += abs(buf[0])
+                if b == self.left_l2 and np.linalg.norm(c.pos[:2] - tipL) < self.TIP_R:
+                    L = True
+                if b == self.right_l2 and np.linalg.norm(c.pos[:2] - tipR) < self.TIP_R:
+                    R = True
         return f, L, R
 
     def _rel_kin(self):
@@ -171,28 +179,30 @@ class CaptureEnv(gym.Env):
         tips = self._tip_pos()
         d = np.array([np.linalg.norm(t - tp) for t in tips])
         x = (self.prev_tip - d) / dt
-        x = np.clip(x, -1.0, 1.0)
+        x = np.clip(x, -1.0, 1.0) # with this new reward is this needed?
         vstar = np.clip(0.3 * d, 0.05, 0.5)
         #r_tip = np.mean(x - x ** 2 / (2 * vstar))
         r_tip = np.clip(np.mean(10*(-(x - vstar)**2 + 0.1)), -2, 2)
 
         g = np.clip(1.0 - (d.mean() - 0.5) /0.7 , 0.0, 1.0)
         tt = np.linalg.norm(tips[0] - tips[1])
-        td_pen = 0.05 * max(0.0, 1.0 - tt / 0.15)
+        td_pen = 0.05 * max(0.0, 1.0 - tt / 0.2)
 
         rew = 0
         motion_rew = 4 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w) - 3 * face_pen -2*td_pen
         if self.contact:
             rew += 2
+            rew += np.clip(-0.032*step_peak + 12.8, 0.05, 3)
             if self.cl and self.cr:
                 rew += 4
-            rew += np.clip(self.F_LIM/(step_peak+1e-3), 0.05, 10)
+                rew += np.clip(-0.032*step_peak + 12.8, 0.05, 7)
+
         else:
             rew += motion_rew
         if success:
             rem = self.MAX_STEPS - self.t
             rew += 20 + 0.9 * 16.0 * min(rem, 200)
-        if too_hard: rew -= 7
+        if too_hard: rew -= 100
         self.prev_tip = d
         term = success or too_hard or lost
         trunc = self.t >= self.MAX_STEPS
@@ -200,5 +210,5 @@ class CaptureEnv(gym.Env):
                     contact_speed=self.first_contact_speed,
                     push=np.linalg.norm(p - self.p0), rot=abs(yaw - self.yaw0),
                     final_rel_v=rel_v, final_rel_w=rel_w, rel_appraoch_clip_mean=float(np.mean(x)), bearing=bearing,
-                    d=float(np.mean(d)), d3=float(np.mean(0.3*d)))
+                    d=float(np.mean(d)), d3=float(np.mean(0.3*d)), dist=float(dist))
         return self._obs(), float(rew), term, trunc, info
