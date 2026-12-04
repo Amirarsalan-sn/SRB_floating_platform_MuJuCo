@@ -108,6 +108,7 @@ def plot_eval(res, path):
     sr = [res[d].success.mean() for d in ds]
     err = [[sr[i] - wilson(int(res[d].success.sum()), len(res[d]))[0] for i, d in enumerate(ds)],
            [wilson(int(res[d].success.sum()), len(res[d]))[1] - sr[i] for i, d in enumerate(ds)]]
+    err = np.maximum(np.array(err), 0.0)
     ax[0].bar([str(d) for d in ds], sr, yerr=err, capsize=4)
     ax[0].set(title="Success rate vs difficulty (95% CI)", ylim=(0, 1.05), xlabel="difficulty")
     top = res[ds[-1]]
@@ -118,8 +119,8 @@ def plot_eval(res, path):
     fig.tight_layout(); fig.savefig(path, dpi=120); plt.close(fig)
 
 
-def full_evaluation(run_dir, tag="best", episodes=100, difficulties=(0.0, 0.5, 1.0), video=True, n_video=6, seed0=50_000):
-    out = os.path.join(run_dir, f"eval_{tag}"); os.makedirs(out, exist_ok=True)
+def full_evaluation(run_dir, tag="best", episodes=100, difficulties=(0.0, 0.5, 1.0), video=True, n_video=6, seed0=50_000, output_dir=''):
+    out = os.path.join(run_dir, f"eval_{tag}") if output_dir == '' else os.path.join(run_dir, output_dir); os.makedirs(out, exist_ok=True)
     model, vn = load_policy(run_dir, tag)
     res, summ = {}, {}
     for d in difficulties:
@@ -142,5 +143,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True); ap.add_argument("--tag", default="best")
     ap.add_argument("--episodes", type=int, default=100); ap.add_argument("--no-video", action="store_true")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--output_dir", type=str, default="eval")
     a = ap.parse_args()
-    full_evaluation(a.run, a.tag, a.episodes, video=not a.no_video)
+    full_evaluation(a.run, a.tag, a.episodes, video=not a.no_video, seed0=a.seed, output_dir=a.output_dir)

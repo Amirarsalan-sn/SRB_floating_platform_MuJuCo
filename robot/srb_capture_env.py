@@ -45,7 +45,7 @@ class CaptureEnv(gym.Env):
         self.q_init = np.array([0.0, -0.4, 0.0, 0.4])
         self.difficulty = difficulty
         self.action_space = spaces.Box(-1, 1, (7,), np.float32)
-        self.observation_space = spaces.Box(-np.inf, np.inf, (20,), np.float32)
+        self.observation_space = spaces.Box(-np.inf, np.inf, (24,), np.float32)
         self.rng = np.random.default_rng(seed)
 
         self.left_b = {self.m.body("left_l1").id, self.m.body("left_l2").id}
@@ -55,7 +55,7 @@ class CaptureEnv(gym.Env):
 
         self.left_l2 = self.m.body("left_l2").id
         self.right_l2 = self.m.body("right_l2").id
-        self.TIP_R = 0.18  # only the last 12 cm of the forearm counts as "tip"
+        self.TIP_R = 0.28  # only the last 12 cm of the forearm counts as "tip"
 
         self.cl = self.cr = False
 
@@ -71,8 +71,10 @@ class CaptureEnv(gym.Env):
     def _obs(self):
         p, v, yaw, w, tp, tv, tyaw, tw = self._state()
         R = self._rot(yaw).T
+        tips = self._tip_pos()
         o = np.concatenate([R @ (tp - p), R @ (tv - v), [np.sin(tyaw - yaw), np.cos(tyaw - yaw), tw - w],
                             R @ v, [w], self.d.qpos[self.arm_q], self.d.qvel[self.arm_v],
+                            R @ (tp - tips[0]), R @ (tp - tips[1]),
                             [float(self.cl), float(self.cr)]])
         return o.astype(np.float32)
 
@@ -182,7 +184,8 @@ class CaptureEnv(gym.Env):
         x = np.clip(x, -1.0, 1.0) # with this new reward is this needed?
         vstar = np.clip(0.3 * d, 0.05, 0.5)
         #r_tip = np.mean(x - x ** 2 / (2 * vstar))
-        r_tip = np.clip(np.mean(10*(-(x - vstar)**2 + 0.1)), -2, 2)
+        #r_tip = np.clip(np.mean(10*(-(x - vstar)**2 + 0.1)), -2, 2)
+        r_tip = -np.mean(np.clip(np.abs(x - vstar), 0, 2))
 
         g = np.clip(1.0 - (d.mean() - 0.5) /0.7 , 0.0, 1.0)
         tt = np.linalg.norm(tips[0] - tips[1])
@@ -191,12 +194,11 @@ class CaptureEnv(gym.Env):
         rew = 0
         motion_rew = 4 * dt * (2*r_tip -0.5 * g * rel_v - 2.0 * g * rel_w) - 3 * face_pen -2*td_pen
         if self.contact:
-            rew += 2
-            rew += np.clip(-0.032*step_peak + 12.8, 0.05, 3)
-            if self.cl and self.cr:
-                rew += 4
-                rew += np.clip(-0.032*step_peak + 12.8, 0.05, 7)
-
+            fq = np.clip(1.0 - step_peak / self.F_LIM, 0.05, 1.0)
+            hold = 2 + 3 * fq
+            if self.cl and self.cr: hold += 4 + 7 * fq
+            calm_w = float(np.exp(-rel_v / 0.05 - rel_w / 0.1))
+            rew = hold * (0.3 + 0.7 * calm_w)  # rew =, not +=; no negative terms in contact
         else:
             rew += motion_rew
         if success:
