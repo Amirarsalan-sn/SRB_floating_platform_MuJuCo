@@ -311,10 +311,10 @@ $$
 Having this and the lessons we learnt from reward function No.4 we can derive our new reward function:
 
 $$
-\overrightarrow{V^*} = np.clip\left(0.3\times\overrightarrow{d}, \textbf{0.05}, 0.5\right)
+\overrightarrow{V^ *} = np.clip\left(0.3\times\overrightarrow{d}, \textbf{0.05}, 0.5\right)
 $$
 $$
-RewardTip = np.clip\left(np.mean\left(10\times\left(-\left(\overrightarrow{V_x} - \overrightarrow{V^*}\right)^2 + 0.1\right)\right), -2, 2\right)
+RewardTip = np.clip\left(np.mean\left(10\times\left(-\left(\overrightarrow{V_x} - \overrightarrow{V^ *}\right)^2 + 0.1\right)\right), -2, 2\right)
 $$
 $$
 reward_5= \textbf{4}\times RelMotionReward - \textbf{3} \times BearingReward - \textbf{2}\times TiptoTipDistanceReward
@@ -361,7 +361,7 @@ $$
 RewardTip = -np.mean\left(np.clip\left(\left|\overrightarrow{V_x} - \overrightarrow{V^*}\right|\right), 0 , 2\right)
 $$
 $$
-\text{calm_w} = e^{-\frac{RelativeVelocity}{0.05} - \frac{RelativeAngularVelocity}{0.1}}
+\text{calm w} = e^{-\frac{RelativeVelocity}{0.05} - \frac{RelativeAngularVelocity}{0.1}}
 $$
 $$
 f = np.clip\left(1 - \frac{\text{step peak}}{\text{F LIM}}, 0.05, 1\right)
