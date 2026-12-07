@@ -212,7 +212,7 @@ As the result of this reward function, the robot learnt to approach the cube but
 As a result of the previous reward, we increase contact reward and decrease the too hard penalty. But we don't decrease the penalty much, because in that case robot would learn to approach the cube fast, give the cube a strong touch, get high reward, and end the episode!
 
 $$
-ContactReward = np.clip\left(\frac{\text{F_LIM}}{\text{step_peak} + 0.001}, 1, 5\right) + \begin{cases} 
+ContactReward = np.clip\left(\frac{\text{F LIM}}{\text{step peak} + 0.001}, 1, 5\right) + \begin{cases} 
 +2 & \text{if contact} \\
 +2 + 4  &\text{if contact with both arms}
 \end{cases}
@@ -220,6 +220,8 @@ $$
 $$
 TooHardPenalty = -7
 $$
+
+
 Everything else stays the same. Note that now $ContactReward$ is not multiplied to $dt$, and on arm contact still pays positive reward but double arm contact pays much more. Also, the less the contact force the higher the reward (see the term inside `np.clip`). `step_peak` is the peak force applied to the cube by the robot in a simulation step which is calculated by the environment.
 
 #### Result
@@ -245,7 +247,7 @@ $$
 reward_3= \textbf{2}\times RelMotionReward - TiptoTipDistanceReward
 $$
 $$
-ContactReward = np.clip\left(\frac{\text{F_LIM}}{\text{step_peak} + 0.001}, 1, \textbf{10}\right) + \begin{cases} 
+ContactReward = np.clip\left(\frac{\text{F LIM}}{\text{step peak} + 0.001}, 1, \textbf{10}\right) + \begin{cases} 
 +2 & \text{if contact} \\
 +2 + 4  &\text{if contact with both arms}
 \end{cases}
@@ -279,7 +281,7 @@ $$
 reward_4= \textbf{3}\times RelMotionReward - \textbf{2} \times \textbf{BearingReward} - TiptoTipDistanceReward
 $$
 $$
-ContactReward = np.clip\left(\frac{\text{F_LIM}}{\text{step_peak} + 0.001}, \textbf{0.05}, 10\right) + \begin{cases} 
+ContactReward = np.clip\left(\frac{\text{F LIM}}{\text{step peak} + 0.001}, \textbf{0.05}, 10\right) + \begin{cases} 
 +2 & \text{if contact} \\
 +2 + 4  &\text{if contact with both arms}
 \end{cases}
@@ -318,13 +320,13 @@ $$
 reward_5= \textbf{4}\times RelMotionReward - \textbf{3} \times BearingReward - \textbf{2}\times TiptoTipDistanceReward
 $$
 $$
-ContactReward = np.clip\left(\frac{\text{F_LIM}}{\text{step_peak} + 0.001}, 1, 10\right) + \begin{cases} 
+ContactReward = np.clip\left(\frac{\text{F LIM}}{\text{step peak} + 0.001}, 1, 10\right) + \begin{cases} 
 +2 \text{ and discard } reward_5 & \text{if contact} \\
 +2 + 4 \text{ and discard } reward_5 &\text{if contact with both arms}
 \end{cases}
 $$
 $$
-SuccessRewards = 20 + 0.9\times 16\times min\left(\text{MAX_STEPS} - t, 200\right)
+SuccessRewards = 20 + 0.9\times 16\times min\left(\text{MAX STEPS} - t, 200\right)
 $$
 This new tip reward results in negative rewards for hovering, and also defines a narrower positive region around `vstar`.
 Therefore, it establishes a harder constraint on following `vstar`.
@@ -361,18 +363,18 @@ $$
 \text{calm_w} = e^{-\frac{RelativeVelocity}{0.05} - \frac{RelativeAngularVelocity}{0.1}}
 $$
 $$
-f = np.clip\left(1 - \frac{\text{step_peak}}{\text{F_LIM}}, 0.05, 1\right)
+f = np.clip\left(1 - \frac{\text{step peak}}{\text{F LIM}}, 0.05, 1\right)
 $$
 $$
-\text{hold_one_contact (call it h1)}  = 2 + 3\times f
+\text{hold one contact (call it h1)}  = 2 + 3\times f
 $$
 $$
-\text{hold_two_contact (call it h2)} = 4 + 7\times f
+\text{hold two contact (call it h2)} = 4 + 7\times f
 $$
 $$
 ContactReward =\begin{cases} 
-\text{h1}\times \left(0.3 + 0.7\times \text{calm_w}\right)  \text{ and discard } reward_5 & \text{if contact} \\
-\left(\text{h1}+\text{h2}\right)\times \left(0.3 + 0.7\times \text{calm_w}\right) \text{ and discard } reward_5 &\text{if contact with both arms}
+\text{h1}\times \left(0.3 + 0.7\times \text{calm w}\right)  \text{ and discard } reward_5 & \text{if contact} \\
+\left(\text{h1}+\text{h2}\right)\times \left(0.3 + 0.7\times \text{calm w}\right) \text{ and discard } reward_5 &\text{if contact with both arms}
 \end{cases}
 $$
 $$
