@@ -382,7 +382,7 @@ $$
 TooHardPenalty = -100
 $$
 
-I also decided to count contact only when the higher part (28cm) of robot's forearm touched the cube.
+I also decided to count contact as true only when the higher part (28cm) of robot's forearm touched the cube. Additionally, another change I made, was the addition of the cube's center position relative to the arm tips, to the observation space. Before this, the observation space didn't have tip-to-cube positions. This would help the policy better understand where the tips are located, not having to learn an inverse kinematics task alongside its actual goal :).
 
 The new $RewardTip$ makes the approaching constraint even harder. That's because sometimes the agent learnt to just keep its tips very close to the cube and orbit the cube avoiding touching it (HOVERING AGAIN!).
 
