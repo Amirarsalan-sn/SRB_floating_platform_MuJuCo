@@ -159,10 +159,10 @@ $$
 This will allow us to define the rest of the components as follows:
 
 $$
-\overrightarrow{V^*} = np.clip\left(0.3\times\overrightarrow{d}, 0.03, 0.5\right)
+\overrightarrow{V^ *} = np.clip\left(0.3\times\overrightarrow{d}, 0.03, 0.5\right)
 $$
 $$
-RewardTip = np.mean\left(\overrightarrow{V_x} -\frac{\overrightarrow{V_x}^2}{2\overrightarrow{V^*}}\right)
+RewardTip = np.mean\left(\overrightarrow{V_x} -\frac{\overrightarrow{V_x}^2}{2\overrightarrow{V^ *}}\right)
 $$
 $$
 g = np.clip\left(1-\frac{\overrightarrow{d}.mean() - 0.3}{0.6}, 0, 1\right)
@@ -188,6 +188,7 @@ $$
 $$
 TooHardPenalty = -10
 $$
+
 The numbers and coefficients are empirically chosen. $RewardTip$ is a function that picks positively at `vstar`, and outputs negative values if the approaching speed is to far away from `vstar`. The exponentiation and divisions are done elementwise. 
 
 ![First approach](Images/approach1.png)
