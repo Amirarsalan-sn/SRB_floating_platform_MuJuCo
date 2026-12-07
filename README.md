@@ -328,6 +328,7 @@ $$
 $$
 SuccessRewards = 20 + 0.9\times 16\times min\left(\text{MAX STEPS} - t, 200\right)
 $$
+
 This new tip reward results in negative rewards for hovering, and also defines a narrower positive region around `vstar`.
 Therefore, it establishes a harder constraint on following `vstar`.
 
