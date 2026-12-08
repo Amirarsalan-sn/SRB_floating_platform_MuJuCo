@@ -434,7 +434,7 @@ This runs deterministic rollouts at difficulty 0.0, 0.5 and 1.0 on seeds 50000 a
 | 0.5 | 100 | 100% | 0.96–1.00 | 7.43 s | 140.5 N |
 | 1.0 | 100 | 100% | 0.96–1.00 | 7.31 s | 149.4 N |
 
-100 successes in 100 episodes means the success rate is at least 96% at 95% confidence, not exactly 100%. **TODO**: add results for fresh seeds and more episodes, and the figures `eval_summary.png` and `training_curves.png`.
+100 successes in 100 episodes means the success rate is at least 96% at 95% confidence, not exactly 100%.
 
 As you can see, the best model, was able to capture the cube with mean peak force below 150N (as we wanted)!
 
